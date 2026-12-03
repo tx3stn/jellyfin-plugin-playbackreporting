@@ -1,0 +1,60 @@
+name: '🚀 Release (fork)'
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+jobs:
+  release:
+    if: ${{ github.repository == 'tx3stn/jellyfin-plugin-playbackreporting' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+
+      # Minor version is the run number, so each build sorts above upstream's
+      # <major>.0.0.0 and Jellyfin doesn't replace it with the official release.
+      - name: Set Version
+        id: version
+        run: echo "version=$(yq '.version' build.yaml).${GITHUB_RUN_NUMBER}.0.0" >> "$GITHUB_OUTPUT"
+
+      - name: Build Jellyfin Plugin
+        uses: oddstr13/jellyfin-plugin-repository-manager@9497a0a499416cc572ed2e07a391d9f943a37b4d # v1.1.1
+        id: jprm
+        with:
+          dotnet-target: 'net10.0'
+          version: ${{ steps.version.outputs.version }}
+
+      - name: Write Plugin Repository Manifest
+        env:
+          ZIP: ${{ steps.jprm.outputs.artifact }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          release_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases"
+          unzip -p "$ZIP" meta.json | jq \
+            --arg owner "$GITHUB_REPOSITORY_OWNER" \
+            --arg changelog "${release_url}/tag/v${VERSION}" \
+            --arg sourceUrl "${release_url}/download/v${VERSION}/$(basename "$ZIP")" \
+            --arg checksum "$(md5sum "$ZIP" | cut -d' ' -f1)" \
+            '[{guid, name, overview, description, owner: $owner, category, imageUrl,
+               versions: [{version, changelog: $changelog, targetAbi, sourceUrl: $sourceUrl, checksum: $checksum, timestamp}]}]' \
+            > manifest.json
+          cat manifest.json
+
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.jprm.outputs.artifact }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v${VERSION}" "$ZIP" manifest.json --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest
