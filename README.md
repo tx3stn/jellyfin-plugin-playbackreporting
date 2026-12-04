@@ -1,5 +1,5 @@
 <h1 align="center">Jellyfin Playback Reporting Plugin</h1>
-<h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
+<h3>fork of the offical playback reporting which adds support for recording offline playback</h3>
 
 <p align="center">
 <img alt="Plugin Banner" src="https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/plugins/SVG/jellyfin-plugin-playbackreporting.svg?sanitize=true"/>
@@ -23,18 +23,24 @@ This information can be viewed as a multitude of different graphs, and can also 
 
 ## Installation
 
-[See the official documentation for install instructions](https://jellyfin.org/docs/general/server/plugins/index.html#installing).
+1. Open Dashboard > Plugins
+2. If you have the official version installed, uninstall it.
+3. SelectManage Repositories
+4. Add the url for the manifest: <https://github.com/tx3stn/jellyfin-plugin-playbackreporting/releases/latest/download/manifest.json>
+5. Go back to the plugins page, select Playback Reporting and click install.
+6. Restart your server.
 
 ## Build
 
 1. To build this plugin you will need [.Net 8.x](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 2. Build plugin with following command
+
   ```
   dotnet publish --configuration Release --output bin
   ```
 
-3. Place the dll-file in the `plugins/playbackreporting` folder (you might need to create the folders) of your JF install
+1. Place the dll-file in the `plugins/playbackreporting` folder (you might need to create the folders) of your JF install
 
 ## Releasing
 
